@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K8s Vault Sync App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card { background-color: #1e293b; border: 1px solid #334155; border-radius: 12px; }
+        .badge-success { background-color: #10b981; }
+        .badge-danger { background-color: #ef4444; }
+        .pulse { animation: pulse-animation 2s infinite; }
+        @keyframes pulse-animation { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 text-center">
+                <h2 class="fw-bold mb-1"> 🔐 K8S VAULT SYNC APP</h2>
+                <p class="text-secondary mb-4">Azure Key Vault + Kubernetes CSI Driver Live Integration</p>
+                
+                <div class="card p-4 shadow-lg text-start mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">Vault Secret Mount Status</h5>
+                        <span id="statusBadge" class="badge badge-danger px-3 py-2">Checking...</span>
+                    </div>
+                    <hr class="border-secondary">
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Mounted Path</label>
+                            <div class="fw-bold text-info" id="secretPath">-</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Masked Secret Value</label>
+                            <div class="fw-bold text-warning" id="secretValue">-</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Secret Length</label>
+                            <div class="fw-bold" id="secretLength">-</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Last Sync Check</label>
+                            <div class="fw-bold text-muted" id="lastChecked">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="fetchStatus()" class="btn btn-primary px-4 py-2 fw-semibold">
+                    🔄 Refresh Status
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchStatus() {
+            try {
+                const response = await fetch('/api/secret-status');
+                const data = await response.json();
+                
+                document.getElementById('secretPath').innerText = data.path || 'N/A';
+                document.getElementById('lastChecked').innerText = data.last_checked;
+                
+                const badge = document.getElementById('statusBadge');
+                if (data.status === 'SUCCESS') {
+                    badge.innerText = 'HEALTHY / MOUNTED';
+                    badge.className = 'badge badge-success px-3 py-2';
+                    document.getElementById('secretValue').innerText = data.masked_value;
+                    document.getElementById('secretLength').innerText = data.raw_length + ' chars';
+                } else {
+                    badge.innerText = 'NOT MOUNTED';
+                    badge.className = 'badge badge-danger px-3 py-2';
+                    document.getElementById('secretValue').innerText = 'File Not Found';
+                    document.getElementById('secretLength').innerText = '0 chars';
+                }
+            } catch (err) {
+                console.error("Error fetching status:", err);
+            }
+        }
+
+        // Automatically fetch the status every 5 seconds to keep the UI updated
+        fetchStatus();
+        setInterval(fetchStatus, 5000);
+    </script>
+</body>
+</html>

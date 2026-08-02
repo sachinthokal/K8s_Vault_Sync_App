@@ -1,0 +1,3 @@
+[submodule "k8s-manifests"]
+	path = k8s-manifests
+	url = https://github.com/sachinthokal/Kubernetes_For_Devops.git
